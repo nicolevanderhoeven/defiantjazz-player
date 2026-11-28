@@ -1,0 +1,15 @@
+# gcx settings for the Defiant Jazz case: one context, `dj-local`, for the stack's Grafana at http://localhost:3000.
+# No login and no token: that Grafana lets anyone on your machine read it as a Viewer. Run gcx from this folder
+# (gcx only reads this file from the folder you run it in) and always name the context: gcx --context dj-local ...
+# If ./up.sh moved Grafana to another port, change the port in `server` below.
+# To use gcx on your own Grafana afterwards, leave this folder and run `gcx login <name> --server <url>`.
+version: 1
+stacks:
+  dj-local:
+    grafana:
+      server: http://localhost:3000
+      org-id: 1
+contexts:
+  dj-local:
+    stack: dj-local
+current-context: dj-local

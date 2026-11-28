@@ -12,6 +12,7 @@
 !/AGENTS.md
 !/CLAUDE.md
 !/.cursorignore
+!/.gcx.yaml
 !/.claude/
 !/.claude/settings.json
 !/agent-kit/

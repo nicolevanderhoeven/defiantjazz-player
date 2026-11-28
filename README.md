@@ -22,7 +22,7 @@ cd defiantjazz-player/local
 ./up.sh
 ```
 
-`./up.sh` is the way to start the stack. If another program already uses port 3000 (Grafana) or 8000 (the MCP server), it picks a free port by itself, saves it in `local/.env` so the next run and your links stay the same, starts the stack, and prints the real addresses at the end: the Grafana URL, the MCP URL and your `gcx login` line. Use those addresses wherever this guide says `localhost:3000` or `localhost:8000`. (Advanced: plain `docker compose up -d` also works, but it does no port handling, so a taken port leaves the stack half started.)
+`./up.sh` is the way to start the stack. If another program already uses port 3000 (Grafana) or 8000 (the MCP server), it picks a free port by itself, saves it in `local/.env` so the next run and your links stay the same, starts the stack, and prints the real addresses at the end: the Grafana URL, the MCP URL and an optional `gcx login` line. Use those addresses wherever this guide says `localhost:3000` or `localhost:8000`. (Advanced: plain `docker compose up -d` also works, but it does no port handling, so a taken port leaves the stack half started.)
 
 The first start pulls the images and builds a small loader, then loads the case: about two minutes. `docker compose ps -a` shows the `loader` as `Exited (0)` once the case is in.
 
@@ -76,49 +76,36 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 
 1. Check that `gcx` is installed by running `gcx --version`. If the command isn't found, install it. On macOS or Linux, run `brew install gcx`. For other systems or options, follow the install instructions in the [`gcx` repository](https://gra.fan/gcxrepo). Run `gcx --version` again to confirm.
 
-2. Print the login line and the time range of the incident night:
-
-   ```sh
-   docker compose logs --no-log-prefix gcx-token
-   ```
-
-   It prints a line that starts `gcx login dj-local`, which contains a read-only token (a password that lets `gcx` read the data but not change it), and a line like `The incident night (UTC): from <start> to <end>, case_run="...".` The case happened in the past, so a relative time range finds nothing; your agent works out the night itself. The first run can take a minute while the stack finishes loading.
-
-3. Log in. Pick one way:
-
-   - **Recommended: a separate settings file.** Your own `gcx` logins stay untouched. In the terminal you'll start your agent from, run:
-
-     ```sh
-     export GCX_CONFIG=~/.defiantjazz-gcx.yaml
-     ```
-
-     Then run the whole `gcx login` line from step 2 in the same terminal, so the login is saved in that file, and the agent you start from it uses it too.
-   - **Your usual settings.** First note which context `gcx` is on now:
-
-     ```sh
-     gcx config current-context
-     ```
-
-     Write the name down, then run the whole `gcx login` line from step 2. It adds a `dj-local` entry to your `gcx` settings and switches to it. When you've finished, switch back with `gcx config use-context <the name you noted>`.
-
-   Then check that `gcx` can see the data sources:
-
-   ```sh
-   gcx --context dj-local datasources list
-   ```
-
-   Success is a table with three rows: `loki`, `prometheus` and `tempo`. If you get an error or an empty table, refer to [If a step fails](#if-a-step-fails).
-
-4. Start your agent in the folder you cloned (this repository), not a new empty folder:
+2. Check that `gcx` can see the data sources. This repository carries a ready-made [`.gcx.yaml`](.gcx.yaml) that defines the `dj-local` context for the stack's Grafana at `http://localhost:3000`. There is nothing to log in to, no token and no `GCX_CONFIG` file to set: Grafana lets anyone on your machine read it. `gcx` reads `.gcx.yaml` only from the folder you run it in, so run this from the folder you cloned (not from `local/`):
 
    ```sh
    cd ..
+   gcx --context dj-local datasources list
+   ```
+
+   Success is a table with three rows: `loki`, `prometheus` and `tempo`. If you get an error or an empty table, refer to [If a step fails](#if-a-step-fails). Your own `gcx` logins are untouched, and `.gcx.yaml` doesn't change which context you use anywhere else.
+
+   If `./up.sh` moved Grafana off port 3000, change the port in the `server` line of `.gcx.yaml` to the one it printed.
+
+3. Optional: print the time range of the incident night, to confirm the stack loaded the case (from `local/`):
+
+   ```sh
+   docker compose logs --no-log-prefix gcx-token | grep 'The incident night'
+   ```
+
+   It prints a line like `The incident night (UTC): from <start> to <end>, case_run="...".` The case happened in the past, so a relative time range finds nothing; your agent works out the night itself. The first run can take a minute while the stack finishes loading. (The same `gcx-token` command also prints a `gcx login` line with a read-only token. You don't need it; it is there if you want to practise logging in with a token, as you would on a Grafana that needs one.)
+
+4. Start your agent in the folder you cloned (this repository), not a new empty folder, so it picks up `.gcx.yaml`:
+
+   ```sh
    claude
    ```
 
    Keep your agent's auto-approve ("yolo" or `--force`) mode off, so reads of the evidence files stay blocked or ask you first. The block is protection in practice, not a guarantee.
 
    Use `codex` for Codex, or open the repository folder in Cursor. The first time, the agent may ask you to sign in. Then type `Start the Defiant Jazz case.` Your agent finds the incident night itself, so you don't need to give it the times. To check the connection, ask `Which data sources can you query?` It should name Loki, Prometheus and Tempo.
+
+   To use `gcx` on your own Grafana afterwards, leave this folder and run `gcx login <name> --server <your Grafana URL>`; the game's `.gcx.yaml` only applies inside this folder.
 
 ## 3. Play
 
@@ -164,13 +151,13 @@ The MCP server your agent connects to (`http://localhost:8000/mcp`) is two serve
 - **`docker compose up -d` says `address already in use`, or `port is already allocated`.** You started the stack without `./up.sh`, which does no port handling, and some of it didn't start. Run `./up.sh` in `local/`: it picks free ports and starts everything. Nothing else needs cleaning up.
 - **A command prints nothing, or says it's waiting.** On a first start it can wait up to a few minutes for the loader, which fills the stack with the case. If it prints nothing, run `docker compose ps -a` until `loader` shows `Exited (0)`, then run the command again.
 - **`claude mcp list` doesn't show `✔ Connected`.** Run `docker compose ps` and check that `mcp-grafana` is `Up`. If it isn't, run `./up.sh`. If you changed a port, add the server again with your port.
-- **`gcx --context dj-local datasources list` fails or shows no rows.** Run the `gcx login` line from step 2 again, and check that Grafana opens at <http://localhost:3000>.
+- **`gcx --context dj-local datasources list` fails or shows no rows.** Run it from the folder you cloned (not `local/`), where `.gcx.yaml` is, and check that Grafana opens at <http://localhost:3000> (if `./up.sh` moved the port, the same port must be in `.gcx.yaml`).
 
 ## What's in this repository
 
 | Folder | What it holds |
 |---|---|
-| `local/` | The Docker Compose stack: Loki, Prometheus, Tempo, Grafana (with its data sources and a starting dashboard), the MCP server (the Grafana MCP server and the evidence board MCP App behind one gateway, `local/evidence-board/`) and the `gcx` token helper. `up.sh` starts it and picks free ports if the defaults are taken. |
+| `local/` | The Docker Compose stack: Loki, Prometheus, Tempo, Grafana (with its data sources and a starting dashboard), the MCP server (the Grafana MCP server and the evidence board MCP App behind one gateway, `local/evidence-board/`) and the optional `gcx` token helper. `up.sh` starts it and picks free ports if the defaults are taken. |
 | `telemetry/` | The case's evidence: door and badge events, chat, system logs, metrics and records. |
 | `loader/` | The small loader that puts the telemetry into the stack. |
 | `AGENTS.md`, `CLAUDE.md` | The instructions your AI agent starts from (`CLAUDE.md` points to `AGENTS.md`). Also `.cursorignore` and `.claude/settings.json`, which keep Cursor (`telemetry/`, `game/`, `loader/` and `local/`) and Claude Code (`telemetry/`, `game/` and `loader/`) from reading the raw evidence files. |

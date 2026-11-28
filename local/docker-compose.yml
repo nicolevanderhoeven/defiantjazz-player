@@ -3,7 +3,7 @@
 #   ./up.sh        (or: docker compose up -d)
 #
 # starts Loki, Prometheus, Tempo, Grafana and the MCP server (the Grafana MCP server and the evidence board behind one endpoint), then loads the case into them
-# and prints a ready-to-paste `gcx login` line (`docker compose logs gcx-token`).
+# and prints an optional `gcx login` line (gcx needs none for the game: the repository's .gcx.yaml points it here) (`docker compose logs gcx-token`).
 # Open Grafana at http://localhost:3000. Play the story in your browser at https://nicolevanderhoeven.com/defiantjazz/?where=local
 # Nothing here talks to Grafana Cloud.
 #

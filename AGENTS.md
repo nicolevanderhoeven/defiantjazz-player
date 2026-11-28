@@ -24,7 +24,7 @@ Your first reply, to an opening such as "Start the Defiant Jazz case.", is only 
 You need one of these set up. If neither is, ask the player to set it up.
 
 - **Grafana MCP server** (read-only), Streamable HTTP at `http://localhost:8000/mcp`. Pass the data source UID to its tools (`query_loki_logs`, `query_prometheus`, `search_tempo_traces`, `get_tempo_trace`, and so on).
-- **`gcx`**, logged in to the local Grafana (`gcx --context dj-local datasources list` should list three data sources). When the player asks which data sources you can query, run that command and report what it prints; don't answer from memory. The player gets the login line from `docker compose logs gcx-token` in the stack's `local/` folder.
+- **`gcx`**, pointed at the local Grafana by the `.gcx.yaml` in the repository root (no login or token needed; run it from that folder, and `gcx --context dj-local datasources list` should list three data sources). When the player asks which data sources you can query, run that command and report what it prints; don't answer from memory. If `gcx` says the context `dj-local` doesn't exist, you are not in the repository root (`.gcx.yaml` is read only from the current folder): say so rather than working around it.
 
 `./up.sh` may have moved a port (it prints the real addresses and saves them in `local/.env`); use the player's ports instead of `8000` and `3000`.
 
