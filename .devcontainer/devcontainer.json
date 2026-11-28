@@ -11,10 +11,9 @@
     "memory": "8gb",
     "storage": "32gb"
   },
-  "forwardPorts": [3000, 8000],
+  "forwardPorts": [3000],
   "portsAttributes": {
-    "3000": { "label": "Grafana", "onAutoForward": "notify", "visibility": "private" },
-    "8000": { "label": "MCP server (Grafana tools and evidence board)", "onAutoForward": "silent", "visibility": "private" }
+    "3000": { "label": "Grafana", "onAutoForward": "notify", "visibility": "private" }
   },
   "remoteEnv": {
     "GCX_KEYCHAIN": "off"

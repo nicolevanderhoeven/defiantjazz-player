@@ -6,7 +6,7 @@ Kipsake rents your sleep: at night its Dreamers sleep in pods while their sleepw
 
 You work out who did it. The evidence is **telemetry** (logs, metrics and traces) loaded into a Grafana stack on your own machine, and you investigate it with your own AI agent. The story, the leads and the scoring are in the game's web page; this repository is the evidence and the stack that serves it.
 
-This repository holds the stack and the case data, and nothing else: Loki, Prometheus, Tempo, Grafana and one MCP server that gives your agent both the Grafana tools and an evidence board (see [Evidence board](#evidence-board-mcp-app)), started together by Docker Compose, plus the telemetry and the loader that fills them. Nothing in it connects to Grafana Cloud, and it holds no story or solution. The game itself is at <https://nicolevanderhoeven.com/defiantjazz/>.
+This repository holds the stack and the case data, and nothing else: Loki, Prometheus, Tempo, Grafana, started together by Docker Compose, plus the telemetry and the loader that fills them. Nothing in it connects to Grafana Cloud, and it holds no story or solution. The game itself is at <https://nicolevanderhoeven.com/defiantjazz/>.
 
 ## What you need
 
@@ -22,7 +22,7 @@ cd defiantjazz-player/local
 ./up.sh
 ```
 
-`./up.sh` is the way to start the stack. If another program already uses port 3000 (Grafana) or 8000 (the MCP server), it picks a free port by itself, saves it in `local/.env` so the next run and your links stay the same, starts the stack, and prints the real addresses at the end: the Grafana URL, the MCP URL and an optional `gcx login` line. Use those addresses wherever this guide says `localhost:3000` or `localhost:8000`. (Advanced: plain `docker compose up -d` also works, but it does no port handling, so a taken port leaves the stack half started.)
+`./up.sh` is the way to start the stack. If another program already uses port 3000 (Grafana), it picks a free port by itself, saves it in `local/.env` so the next run and your links stay the same, starts the stack, and prints the real addresses at the end: the Grafana URL and an optional `gcx login` line. Use that address wherever this guide says `localhost:3000`. (Advanced: plain `docker compose up -d` also works, but it does no port handling, so a taken port leaves the stack half started.)
 
 The first start pulls the images and builds a small loader, then loads the case: about two minutes. `docker compose ps -a` shows the `loader` as `Exited (0)` once the case is in.
 
@@ -32,7 +32,7 @@ Grafana, where the evidence lives, is at <http://localhost:3000>. Anyone on your
 
 The evidence is in three Grafana data sources: Loki (logs), Prometheus (metrics) and Tempo (traces). Your agent needs a way to query them. Pick one:
 
-- **Route A: the Grafana MCP server.** MCP (Model Context Protocol) is a standard way to give an AI agent tools. The stack already runs a read-only Grafana MCP server, and you add it to your agent once. Pick this if your agent supports MCP, as Claude Code, Cursor and Codex do.
+- **Route A: the Grafana MCP server.** MCP (Model Context Protocol) is a standard way to give an AI agent tools. You add the stock, open-source [Grafana MCP server](https://github.com/grafana/mcp-grafana) to your agent once, pointed at the Grafana in this stack, so the same entry later works against your own Grafana. It runs on your machine through [`uvx`](https://docs.astral.sh/uv/getting-started/installation/) (install `uv` first), not in the stack. Pick this if your agent supports MCP, as Claude Code, Cursor and Codex do.
 - **Route B: `gcx`.** `gcx` is the command line for Grafana. Your agent runs `gcx` commands in your terminal to query the data sources. Pick this if your agent can run shell commands and you'd rather not use MCP.
 
 Both routes end by starting your agent in this repository's folder (the one you cloned), not a new empty folder. The repository's [`AGENTS.md`](AGENTS.md) (and `CLAUDE.md`, which points to it) holds your agent's instructions, and Claude Code, Codex, Cursor and many other agents read it by themselves, so there is nothing to copy or paste. The case's raw evidence is in this folder as plain files, so the instructions tell your agent not to open them, and Claude Code and Cursor are also set up to block it, so your agent has to query Grafana like an investigator.
@@ -43,15 +43,28 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 
 **Route A: the Grafana MCP server**
 
-1. Add the server to your agent. In Claude Code, run:
+1. Add the server to your agent, as a local (stdio) server named `grafana-dj` that runs `uvx mcp-grafana`. In Claude Code, run:
 
    ```sh
-   claude mcp add --scope user --transport http grafana-local http://localhost:8000/mcp
+   claude mcp add --scope user grafana-dj \
+     -e GRAFANA_URL=http://localhost:3000 \
+     -e GRAFANA_USAGE_STATS=false \
+     -- uvx mcp-grafana --disable-write
    ```
 
-   `--scope user` makes the server available from any folder, including this repository's. It needs no login or key. In another MCP agent, open its MCP settings and add an HTTP server (also called Streamable HTTP) at `http://localhost:8000/mcp`.
+   `--scope user` makes the server available from any folder, including this repository's. It needs no login or key, because this local Grafana lets anyone on your machine read it. `--disable-write` keeps it read-only and `GRAFANA_USAGE_STATS=false` stops it sending usage statistics. In another MCP agent, open its MCP settings and add the same entry, for example (Cursor's `.cursor/mcp.json`):
 
-2. Check that the agent can reach the server. In Claude Code, run `claude mcp list`. Success is a line like `grafana-local: http://localhost:8000/mcp (HTTP) - ✔ Connected`. If it says it failed, refer to [If a step fails](#if-a-step-fails).
+   ```json
+   {"mcpServers": {"grafana-dj": {
+     "command": "uvx",
+     "args": ["mcp-grafana", "--disable-write"],
+     "env": {"GRAFANA_URL": "http://localhost:3000", "GRAFANA_USAGE_STATS": "false"}
+   }}}
+   ```
+
+   If `./up.sh` moved Grafana to another port, use that port in `GRAFANA_URL`. To investigate your own Grafana later, change only `GRAFANA_URL` (and add a service account token as `GRAFANA_SERVICE_ACCOUNT_TOKEN`).
+
+2. Check that the agent can reach the server. In Claude Code, run `claude mcp list`. Success is a line like `grafana-dj: uvx mcp-grafana --disable-write - ✔ Connected`. If it says it failed, refer to [If a step fails](#if-a-step-fails).
 
 3. Print the time range of the incident night:
 
@@ -111,7 +124,7 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 
 Open the game in local mode: <https://nicolevanderhoeven.com/defiantjazz/?where=local>
 
-It tells the story, gives you example questions to put to your agent, and scores your accusation. Your agent investigates in the stack you just started; the game's commands and its Grafana Explore link point at `localhost`, so they use your own copy of the case. It expects the default ports (3000 for Grafana, 8000 for the MCP server). The game's first screen repeats the connect commands from this section.
+It tells the story, gives you example questions to put to your agent, and scores your accusation. Your agent investigates in the stack you just started; the game's commands and its Grafana Explore link point at `localhost`, so they use your own copy of the case. It expects the default ports (3000 for Grafana). The game's first screen repeats the connect commands from this section.
 
 ## 4. Stop
 
@@ -124,40 +137,22 @@ docker compose down -v   # also wipes the case and Grafana's data (the next `up`
 
 ## Good to know
 
-- **A port is already taken?** You don't need to do anything: `./up.sh` notices, picks a free port (for example 3300 for Grafana or 8300 for the MCP server), saves it in `local/.env` (a hidden file, which also holds the administrator password if you want to change it before the first start), and prints the addresses to use. Use them wherever the commands and the game page show `3000` or `8000`. The login line in Route B already uses your port. To go back to the defaults, delete the `DJ_*_PORT` lines from `local/.env`. Loki, Prometheus and Tempo aren't published, so they can't clash with anything; the optional `docker-compose.expose.yml` in `local/` publishes them if you want to reach them from your own machine.
-- **Watch your agent investigate.** Every query your agent runs through the MCP server or `gcx` is recorded as a trace in the same local Tempo, so you can open Grafana and see what it asked. Set `DJ_MCP_TRACES=` and `DJ_GRAFANA_TRACES=` (empty) in `local/.env` to switch that off.
+- **A port is already taken?** You don't need to do anything: `./up.sh` notices, picks a free port (for example 3300 for Grafana), saves it in `local/.env` (a hidden file, which also holds the administrator password if you want to change it before the first start), and prints the addresses to use. Use them wherever the commands and the game page show `3000`. The login line in Route B already uses your port. To go back to the defaults, delete the `DJ_*_PORT` lines from `local/.env`. Loki, Prometheus and Tempo aren't published, so they can't clash with anything; the optional `docker-compose.expose.yml` in `local/` publishes them if you want to reach them from your own machine.
+- **Watch your agent investigate.** Every query your agent runs through the MCP server or `gcx` is a request to Grafana, and Grafana records it as a trace in the same local Tempo, so you can open Grafana and see what it asked. Set `DJ_GRAFANA_TRACES=` (empty) in `local/.env` to switch that off.
 - **Loki is slow to see old lines** for about a minute after the case is first loaded. If a query finds nothing in a fresh stack, wait and retry.
-
-### Evidence board (MCP App)
-
-The MCP server your agent connects to (`http://localhost:8000/mcp`) is two servers behind one address: the Grafana MCP server and the **evidence board**, a small MCP App server. One install gives your agent both, so there is nothing extra to add. The evidence board has two tools. `case_window` returns the incident night's window (from, to and case_run, in UTC), so your agent doesn't have to work out the date. `show_evidence_board` takes what your agent has found so far (timeline entries, clues, people and open questions) and draws it as an investigator's cork board in the chat, in two lanes: **From the telemetry** (what the agent found by querying the data) and **From your leads** (what you told the agent from the leads you opened in the game, which it can't see unless you say). Pin-up cards, red string from each person to what mentions them, click a clue to open it, click a person to light up their string. The board shows only what the agent passes in. The board has no access to Grafana or to the case, except the incident night's window (a read-only file the loader leaves behind), and it never shows a solution. Your agent calls `case_window` first if it has it; otherwise it finds the night itself.
-
-- **How it fits together:** the `mcp-gateway` service is the only MCP server published on your machine. It lists the Grafana tools and the board's tools together, sends each call to the server that owns the tool and passes the Grafana MCP server's answers (and its own views) on unchanged. The Grafana MCP server (`mcp-grafana`) now runs inside the stack's network and publishes no port. If one of the two is down the other keeps working: the tool list just omits it and a call that needs it says so. The gateway's code is in `local/evidence-board/` (`gateway.mjs`).
-- **Endpoint:** `http://localhost:8000/mcp` (streamable HTTP), reachable only from this machine. Port `8000`; if something else uses it, `./up.sh` picks a free one (saved as `DJ_MCP_PORT` in `local/.env`) and prints the address. The first `./up.sh` builds the gateway, which takes a minute.
-- **Cursor** (2.6 or later, which supports [MCP Apps](https://cursor.com/changelog/2-6)): the game's "Add to Cursor" button installs this one server, so the board is there already. Or add it by hand in `.cursor/mcp.json`:
-
-  ```json
-  {"mcpServers": {"grafana-local": {"url": "http://localhost:8000/mcp"}}}
-  ```
-
-  Then ask your agent to "put what you've found on the evidence board". The board appears in the chat. Cursor 3.10.20 to 3.11.x had a bug that stopped MCP Apps from rendering; use 3.12 or later.
-- **Claude Code and other agents:** the same server, for example `claude mcp add --scope user --transport http grafana-local http://localhost:8000/mcp`. Any client that supports MCP Apps renders the board the same way. A client that doesn't (a terminal chat, for one) just shows the same findings as text.
-- **If you added the board separately before** (a second server called `defiantjazz-board` at `http://localhost:8001/mcp`), remove it from your agent's MCP settings: port 8001 is no longer published, and the board's tools now arrive through the one server. A leftover `DJ_BOARD_PORT` line in `local/.env` does nothing.
-- **Agent instructions:** [`AGENTS.md`](AGENTS.md) tells your agent the tools exist, and the server sends a short version of the rules when the agent connects (Claude Code, Cursor and Codex use it; Claude Desktop does not). Call `case_window` first if you have it; otherwise find the night as `AGENTS.md` describes.
-- **Tests:** `cd local/evidence-board && npm install && npm test`. See its [README](local/evidence-board/README.md) for the browser test harness.
 
 ### If a step fails
 
 - **`docker compose up -d` says `address already in use`, or `port is already allocated`.** You started the stack without `./up.sh`, which does no port handling, and some of it didn't start. Run `./up.sh` in `local/`: it picks free ports and starts everything. Nothing else needs cleaning up.
 - **A command prints nothing, or says it's waiting.** On a first start it can wait up to a few minutes for the loader, which fills the stack with the case. If it prints nothing, run `docker compose ps -a` until `loader` shows `Exited (0)`, then run the command again.
-- **`claude mcp list` doesn't show `✔ Connected`.** Run `docker compose ps` and check that `mcp-grafana` is `Up`. If it isn't, run `./up.sh`. If you changed a port, add the server again with your port.
+- **`claude mcp list` doesn't show `✔ Connected`.** Check that `uvx` runs (`uvx mcp-grafana --help`; if the command isn't found, install [`uv`](https://docs.astral.sh/uv/getting-started/installation/)), that Grafana opens at <http://localhost:3000> (run `./up.sh` in `local/` if it doesn't), and that `GRAFANA_URL` has your port if `./up.sh` moved it.
 - **`gcx --context dj-local datasources list` fails or shows no rows.** Run it from the folder you cloned (not `local/`), where `.gcx.yaml` is, and check that Grafana opens at <http://localhost:3000> (if `./up.sh` moved the port, the same port must be in `.gcx.yaml`).
 
 ## What's in this repository
 
 | Folder | What it holds |
 |---|---|
-| `local/` | The Docker Compose stack: Loki, Prometheus, Tempo, Grafana (with its data sources and a starting dashboard), the MCP server (the Grafana MCP server and the evidence board MCP App behind one gateway, `local/evidence-board/`) and the optional `gcx` token helper. `up.sh` starts it and picks free ports if the defaults are taken. |
+| `local/` | The Docker Compose stack: Loki, Prometheus, Tempo, Grafana (with its data sources and a starting dashboard) and the optional `gcx` token helper. `up.sh` starts it and picks free ports if the defaults are taken. |
 | `telemetry/` | The case's evidence: door and badge events, chat, system logs, metrics and records. |
 | `loader/` | The small loader that puts the telemetry into the stack. |
 | `AGENTS.md`, `CLAUDE.md` | The instructions your AI agent starts from (`CLAUDE.md` points to `AGENTS.md`). Also `.cursorignore` and `.claude/settings.json`, which keep Cursor (`telemetry/`, `game/`, `loader/` and `local/`) and Claude Code (`telemetry/`, `game/` and `loader/`) from reading the raw evidence files. |
