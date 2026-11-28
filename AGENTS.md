@@ -17,7 +17,7 @@ Your first reply, to an opening such as "Start the Defiant Jazz case.", is only 
 
 ## Connect
 
-**Use the connection the player set up for this case: either the Grafana MCP server (`grafana-dj`) or `gcx`. Don't switch to the other one on your own. If neither works, ask the player which they set up instead of guessing.**
+**Use the connection the player set up for this case: either the Grafana MCP server (`grafana-local`) or `gcx`. Don't switch to the other one on your own. If neither works, ask the player which they set up instead of guessing.**
 
 **Never run `gcx` without `--context dj-local`, and put it straight after `gcx` (`gcx --context dj-local logs query ...`), so the player's permission rule for commands starting with `gcx --context dj-local` matches. Never use another `gcx` context, which may point at a different Grafana. If `gcx` says its current context isn't `dj-local`, say so to the player rather than working around it; the flag still keeps you on the right Grafana.**
 

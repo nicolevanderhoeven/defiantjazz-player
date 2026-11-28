@@ -117,7 +117,7 @@ fi
   echo
   echo "Claude Code:"
   echo "  curl -fsSL https://claude.ai/install.sh | bash"
-  echo "  claude mcp add --scope user grafana-dj -e GRAFANA_URL=http://localhost:3000 \\"
+  echo "  claude mcp add --scope user grafana-local -e GRAFANA_URL=http://localhost:3000 \\"
   echo "    -e GRAFANA_USAGE_STATS=false -- uvx mcp-grafana --disable-write"
   echo "    (needs uv: curl -LsSf https://astral.sh/uv/install.sh | sh)"
   echo "  cd ~/dj-agent && claude"
@@ -133,7 +133,7 @@ fi
   echo "  cd ~/dj-agent && copilot      (then type /login)"
   echo
   echo "gcx needs nothing more: it is already logged in. To use the Grafana MCP"
-  echo "server instead, add the stock uvx mcp-grafana entry named grafana-dj to"
+  echo "server instead, add the stock uvx mcp-grafana entry named grafana-local to"
   echo "your agent (see the README, step 2)."
   echo "The story and the scoring are in the game:"
   echo "  https://nicolevanderhoeven.com/defiantjazz/"

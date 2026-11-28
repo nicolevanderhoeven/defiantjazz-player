@@ -51,7 +51,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "## Ask your AI agent\n\nConnect any MCP-capable agent (Claude Code, Cursor, Codex and others) to the stock Grafana MCP server, read-only, pointed at this Grafana:\n\n```\nclaude mcp add --scope user grafana-dj -e GRAFANA_URL=http://localhost:3000 -e GRAFANA_USAGE_STATS=false -- uvx mcp-grafana --disable-write\n```\n\nNo MCP? Use [`gcx`](https://gra.fan/gcxrepo), which the repository's `.gcx.yaml` already points here (see the README).\n"
+        "content": "## Ask your AI agent\n\nConnect any MCP-capable agent (Claude Code, Cursor, Codex and others) to the stock Grafana MCP server, read-only, pointed at this Grafana:\n\n```\nclaude mcp add --scope user grafana-local -e GRAFANA_URL=http://localhost:3000 -e GRAFANA_USAGE_STATS=false -- uvx mcp-grafana --disable-write\n```\n\nNo MCP? Use [`gcx`](https://gra.fan/gcxrepo), which the repository's `.gcx.yaml` already points here (see the README).\n"
       }
     },
     {

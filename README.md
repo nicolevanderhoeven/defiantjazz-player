@@ -43,10 +43,10 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 
 **Route A: the Grafana MCP server**
 
-1. Add the server to your agent, as a local (stdio) server named `grafana-dj` that runs `uvx mcp-grafana`. In Claude Code, run:
+1. Add the server to your agent, as a local (stdio) server named `grafana-local` that runs `uvx mcp-grafana`. In Claude Code, run:
 
    ```sh
-   claude mcp add --scope user grafana-dj \
+   claude mcp add --scope user grafana-local \
      -e GRAFANA_URL=http://localhost:3000 \
      -e GRAFANA_USAGE_STATS=false \
      -- uvx mcp-grafana --disable-write
@@ -55,7 +55,7 @@ Then follow one route's steps, running its commands from `local/` unless a step 
    `--scope user` makes the server available from any folder, including this repository's. It needs no login or key, because this local Grafana lets anyone on your machine read it. `--disable-write` keeps it read-only and `GRAFANA_USAGE_STATS=false` stops it sending usage statistics. In another MCP agent, open its MCP settings and add the same entry, for example (Cursor's `.cursor/mcp.json`):
 
    ```json
-   {"mcpServers": {"grafana-dj": {
+   {"mcpServers": {"grafana-local": {
      "command": "uvx",
      "args": ["mcp-grafana", "--disable-write"],
      "env": {"GRAFANA_URL": "http://localhost:3000", "GRAFANA_USAGE_STATS": "false"}
@@ -64,7 +64,7 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 
    If `./up.sh` moved Grafana to another port, use that port in `GRAFANA_URL`. To investigate your own Grafana later, change only `GRAFANA_URL` (and add a service account token as `GRAFANA_SERVICE_ACCOUNT_TOKEN`).
 
-2. Check that the agent can reach the server. In Claude Code, run `claude mcp list`. Success is a line like `grafana-dj: uvx mcp-grafana --disable-write - ✔ Connected`. If it says it failed, refer to [If a step fails](#if-a-step-fails).
+2. Check that the agent can reach the server. In Claude Code, run `claude mcp list`. Success is a line like `grafana-local: uvx mcp-grafana --disable-write - ✔ Connected`. If it says it failed, refer to [If a step fails](#if-a-step-fails).
 
 3. Print the time range of the incident night:
 
