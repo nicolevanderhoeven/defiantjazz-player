@@ -64,7 +64,6 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 4. Start your agent in the folder you cloned (this repository), not a new empty folder:
 
    ```sh
-   cd ..
    claude
    ```
 
@@ -87,10 +86,10 @@ Then follow one route's steps, running its commands from `local/` unless a step 
 
    If `./up.sh` moved Grafana off port 3000, change the port in the `server` line of `.gcx.yaml` to the one it printed.
 
-3. Optional: print the time range of the incident night, to confirm the stack loaded the case (from `local/`):
+3. Optional: print the time range of the incident night, to confirm the stack loaded the case (this runs in a subshell, so you stay in the folder you cloned):
 
    ```sh
-   docker compose logs --no-log-prefix gcx-token | grep 'The incident night'
+   (cd local && docker compose logs --no-log-prefix gcx-token | grep 'The incident night')
    ```
 
    It prints a line like `The incident night (UTC): from <start> to <end>, case_run="...".` The case happened in the past, so a relative time range finds nothing; your agent works out the night itself. The first run can take a minute while the stack finishes loading. (The same `gcx-token` command also prints a `gcx login` line with a read-only token. You don't need it; it is there if you want to practise logging in with a token, as you would on a Grafana that needs one.)
