@@ -10,7 +10,7 @@ cd "$repo_root/local" || exit 1
 
 rm -f "$welcome"
 echo "Starting the Defiant Jazz stack (the first start takes about two minutes)..."
-if ! docker compose up -d --wait --wait-timeout 600 loki prometheus tempo grafana mcp-grafana mcp-gateway; then
+if ! docker compose up -d --wait --wait-timeout 600 loki prometheus tempo grafana; then
   echo "The stack didn't start cleanly. Run 'cd local && docker compose ps -a' to see what's wrong." >&2
 fi
 docker compose up -d >/dev/null 2>&1
@@ -108,7 +108,7 @@ fi
   else
     echo "gcx:                     not logged in; run 'bash .devcontainer/start.sh' again, or see the README"
   fi
-  echo "MCP server:              http://localhost:8000/mcp (the read-only Grafana tools and the evidence board)"
+  echo "MCP (optional):           the stock Grafana MCP server, run by your agent with uvx (see the README, step 2)"
   echo
   echo "Next steps: install ONE AI agent, then start it in the agent folder."
   echo "Each needs your own account or key (Claude subscription or API key;"
@@ -117,8 +117,9 @@ fi
   echo
   echo "Claude Code:"
   echo "  curl -fsSL https://claude.ai/install.sh | bash"
-  echo "  claude mcp add --scope user --transport http grafana-local \\"
-  echo "    http://localhost:8000/mcp"
+  echo "  claude mcp add --scope user grafana-dj -e GRAFANA_URL=http://localhost:3000 \\"
+  echo "    -e GRAFANA_USAGE_STATS=false -- uvx mcp-grafana --disable-write"
+  echo "    (needs uv: curl -LsSf https://astral.sh/uv/install.sh | sh)"
   echo "  cd ~/dj-agent && claude"
   echo
   echo "Codex:"
@@ -130,15 +131,10 @@ fi
   echo "  mkdir -p ~/.copilot"
   echo "  echo '{\"storeTokenPlaintext\": true}' > ~/.copilot/settings.json"
   echo "  cd ~/dj-agent && copilot      (then type /login)"
-  echo "  copilot mcp add --transport http grafana-local \\"
-  echo "    http://localhost:8000/mcp"
   echo
-  echo "The evidence board is part of that same MCP server: nothing more to add."
-  echo "Ask your agent to put what it has found on the evidence board. An agent"
-  echo "whose chat can't draw it gets the same findings as text."
-  echo
-  echo "gcx needs nothing more: it is already logged in. Any other agent that"
-  echo "speaks MCP can use http://localhost:8000/mcp (see the README)."
+  echo "gcx needs nothing more: it is already logged in. To use the Grafana MCP"
+  echo "server instead, add the stock uvx mcp-grafana entry named grafana-dj to"
+  echo "your agent (see the README, step 2)."
   echo "The story and the scoring are in the game:"
   echo "  https://nicolevanderhoeven.com/defiantjazz/"
   echo

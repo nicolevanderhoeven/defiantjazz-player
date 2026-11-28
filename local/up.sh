@@ -3,7 +3,7 @@
 # go before `up`, such as `./up.sh --profile assistant`.
 #
 # If another program (often another Grafana) already uses a port the stack publishes on your machine (Grafana 3000,
-# the MCP server 8000, and 3001 for the optional Assistant profile), this picks a free one for you, saves it to
+# and 3001 for the optional Assistant profile), this picks a free one for you, saves it to
 # local/.env so the next run and your links stay the same, starts the stack, and prints the real addresses.
 # Running it again while the stack is up is fine, and loads the case if the loader hadn't finished.
 set -u
@@ -51,15 +51,13 @@ free_port() {
 }
 
 # service|container port|setting|default host port|what it is
-ports="grafana|3000|DJ_GRAFANA_PORT|3000|Grafana
-mcp-gateway|8001|DJ_MCP_PORT|8000|the MCP server (the Grafana tools and the evidence board)"
+ports="grafana|3000|DJ_GRAFANA_PORT|3000|Grafana"
 case " ${flags[*]-} ${COMPOSE_PROFILES:-} " in
   *assistant*) ports="$ports
 grafana-assistant|3000|DJ_ASSISTANT_PORT|3001|Grafana Assistant" ;;
 esac
 
 grafana_port=3000
-mcp_port=8000
 while IFS='|' read -r service cport var default label; do
   port=$(setting "$var" "$default")
   case "$port" in '' | *[!0-9]*) continue ;; esac # not a number: leave it to Compose to complain
@@ -76,7 +74,6 @@ while IFS='|' read -r service cport var default label; do
   export "$var=$port"
   case "$var" in
     DJ_GRAFANA_PORT) grafana_port=$port ;;
-    DJ_MCP_PORT) mcp_port=$port ;;
   esac
 done <<EOF
 $ports
@@ -87,7 +84,7 @@ dc up -d || exit $?
 grafana_url="http://localhost:$grafana_port"
 echo
 echo "Grafana:     $grafana_url"
-echo "MCP server:  http://localhost:$mcp_port/mcp  (the Grafana tools and the evidence board)"
+echo "MCP:         uvx mcp-grafana with GRAFANA_URL=$grafana_url (see the README, step 2)"
 login=""
 waited=0
 while [ "$waited" -le "${DJ_UP_WAIT:-60}" ]; do

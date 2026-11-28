@@ -12,25 +12,23 @@ Your first reply, to an opening such as "Start the Defiant Jazz case.", is only 
 
 - **Use only the telemetry**, through the Grafana MCP server or `gcx` (below). Both read the same local Grafana, Loki, Prometheus and Tempo.
 - **Do not read any other files.** Work from the folder you were started in. If it is the player repository (it has `telemetry/`, `game/`, `loader/` and `local/` folders), do not read the case files in `telemetry/`, `game/` or `loader/`, and don't read `local/` either: the raw evidence is there as plain files, and reading it instead of querying Grafana defeats the point of the game. The same goes for any other checkout of the game's repository you can see: don't open it, it contains spoilers, and you don't need it. Don't search the web for the case or its solution either.
-- **Don't treat your own tracks as evidence.** Your calls to Grafana are recorded as traces in the same Tempo (services `grafana` and `mcp-grafana`). Ignore them; the case's traces are the badge journeys (`service.name="kipsake-badge-tracking"`).
+- **Don't treat your own tracks as evidence.** Your calls to Grafana are recorded as traces in the same Tempo (service `grafana`). Ignore them; the case's traces are the badge journeys (`service.name="kipsake-badge-tracking"`).
 - Report what the data shows, with timestamps and the query that showed it. Say what you can't tell from the data, and what you'd check next.
 
 ## Connect
 
-**Use the connection the player set up for this case: either the Grafana MCP server (`grafana-local`) or `gcx`. Don't switch to the other one on your own. If neither works, ask the player which they set up instead of guessing.**
+**Use the connection the player set up for this case: either the Grafana MCP server (`grafana-dj`) or `gcx`. Don't switch to the other one on your own. If neither works, ask the player which they set up instead of guessing.**
 
 **Never run `gcx` without `--context dj-local`, and put it straight after `gcx` (`gcx --context dj-local logs query ...`), so the player's permission rule for commands starting with `gcx --context dj-local` matches. Never use another `gcx` context, which may point at a different Grafana. If `gcx` says its current context isn't `dj-local`, say so to the player rather than working around it; the flag still keeps you on the right Grafana.**
 
 You need one of these set up. If neither is, ask the player to set it up.
 
-- **Grafana MCP server** (read-only), Streamable HTTP at `http://localhost:8000/mcp`. Pass the data source UID to its tools (`query_loki_logs`, `query_prometheus`, `search_tempo_traces`, `get_tempo_trace`, and so on).
-- **`gcx`**, logged in to the local Grafana (`gcx --context dj-local datasources list` should list three data sources). When the player asks which data sources you can query, run that command and report what it prints; don't answer from memory. The player gets the login line from `docker compose logs gcx-token` in the stack's `local/` folder.
+- **Grafana MCP server** (read-only), the stock `mcp-grafana` the player runs with `uvx` (`uvx mcp-grafana --disable-write` with `GRAFANA_URL=http://localhost:3000`). Pass the data source UID to its tools (`query_loki_logs`, `query_prometheus`, `search_tempo_traces`, `get_tempo_trace`, and so on).
+- **`gcx`**, pointed at the local Grafana by the `.gcx.yaml` in the repository root (no login or token needed; run it from that folder, and `gcx --context dj-local datasources list` should list three data sources). When the player asks which data sources you can query, run that command and report what it prints; don't answer from memory. If `gcx` says the context `dj-local` doesn't exist, you are not in the repository root (`.gcx.yaml` is read only from the current folder): say so rather than working around it.
 
-`./up.sh` may have moved a port (it prints the real addresses and saves them in `local/.env`); use the player's ports instead of `8000` and `3000`.
+`./up.sh` may have moved a port (it prints the real addresses and saves them in `local/.env`); use the player's port instead of `3000`.
 
-**If a query fails, or a data source is missing or empty, check the stack before you change anything.** In the stack's `local/` folder, run `docker compose ps -a`: `loki`, `prometheus`, `tempo`, `grafana`, `mcp-grafana` and `mcp-gateway` should be `running`, and `loader` and `gcx-token` should be `exited` with code 0. A message like "could not resolve loki" means the `loki` container isn't running (the stack's containers find each other by name), not a DNS problem. If something isn't running, `docker compose logs <service>` says why. The usual cause is that the stack was started with plain `docker compose up -d` while a port was taken; the fix is `./up.sh` in `local/`, which picks free ports, saves them in `local/.env`, starts everything and loads the case if the loader hadn't finished. Don't edit the stack's files yourself; tell the player.
-
-**Evidence board** (part of the same MCP server as the Grafana tools, `http://localhost:8000/mcp`). If you have a `show_evidence_board` tool, call it when you report: pass the timeline, clues (with how sure you are), people and open questions you have found so far, each with where you saw it. The player sees it as an interactive board in the chat. It shows only what you pass in, and it is not evidence: it knows nothing about the case. Put guesses in open questions, not in clues. For the Cocoa Hour case, pass `scene: "break-room"` to pin a picture of the Break Room on the board, and `scenes` (up to six, from `power-cut`, `break-room-camera` and `flyer`) for more pictures you want pinned up. The board has two lanes. Mark each timeline entry, clue and person with `origin`: leave it out (or `telemetry`) for what you found by querying the data yourself, and use `lead` only for what the player told you or shared with you from their leads, which you cannot see otherwise. Never mark your own query results as `lead`, and never invent a lead. The board links a person to the timeline entries and clues that name them, so use people's names as they appear in your timeline and clues. If you don't have the tool, ignore this.
+**If a query fails, or a data source is missing or empty, check the stack before you change anything.** In the stack's `local/` folder, run `docker compose ps -a`: `loki`, `prometheus`, `tempo` and `grafana` should be `running`, and `loader` and `gcx-token` should be `exited` with code 0. A message like "could not resolve loki" means the `loki` container isn't running (the stack's containers find each other by name), not a DNS problem. If something isn't running, `docker compose logs <service>` says why. The usual cause is that the stack was started with plain `docker compose up -d` while a port was taken; the fix is `./up.sh` in `local/`, which picks free ports, saves them in `local/.env`, starts everything and loads the case if the loader hadn't finished. Don't edit the stack's files yourself; tell the player.
 
 ## What's where
 
@@ -43,8 +41,6 @@ You need one of these set up. If neither is, ask the player to set it up.
 The case holds about 14 weeks of ordinary nights and one incident night. Records (personnel, detention and similar) were ingested as a single export at the end of the incident night; their own dates are in each line.
 
 ## The incident night
-
-If you have a `case_window` tool (the same MCP server provides it), call `case_window` first and use the from, to and case_run it returns; otherwise find the night as below.
 
 Everything is UTC. The stack filled in this window when it made this file:
 

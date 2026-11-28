@@ -9,7 +9,7 @@ distributor:
       protocols:
         http:
           endpoint: 0.0.0.0:4318
-        # Grafana and the Grafana MCP server send their own traces here over gRPC (not published to the host).
+        # Grafana sends its own traces here over gRPC (not published to the host).
         grpc:
           endpoint: 0.0.0.0:4317
 
