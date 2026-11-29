@@ -5,6 +5,7 @@
 # The repository's own files
 !/.gitignore
 !/README.md
+!/LICENSE
 
 # The investigator's instructions for their AI agent. Start the agent in the repository root:
 # AGENTS.md (and CLAUDE.md, which points to it), plus the settings that keep the agent off the raw evidence.

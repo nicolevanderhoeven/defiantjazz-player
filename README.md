@@ -158,3 +158,9 @@ docker compose down -v   # also wipes the case and Grafana's data (the next `up`
 | `AGENTS.md`, `CLAUDE.md` | The instructions your AI agent starts from (`CLAUDE.md` points to `AGENTS.md`). Also `.cursorignore` and `.claude/settings.json`, which keep Cursor (`telemetry/`, `game/`, `loader/` and `local/`) and Claude Code (`telemetry/`, `game/` and `loader/`) from reading the raw evidence files. |
 | `agent-kit/` | A copy of `AGENTS.md`. A test keeps the two the same. |
 | `game/ai-evidence/` | The case file for pasting into a chatbot. |
+
+## Licence
+
+The code in this repository (the Docker Compose stack, the loader, the scripts and the tests) is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Nicole van der Hoeven.
+
+The game's images, artwork, audio and music are not covered by that licence. They are all rights reserved, and you need permission to reuse them. (This repository holds none of them today; the notice applies to any that are added here and to the game at <https://nicolevanderhoeven.com/defiantjazz/>.)
