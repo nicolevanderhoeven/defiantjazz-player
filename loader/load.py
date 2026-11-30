@@ -563,7 +563,7 @@ def loaded_signals(bases, namespace, now=None):
 
 
 # ---------------------------------------------------------------- links
-DASHBOARD_PATH = "/d/defiantjazz-game/the-defiant-jazz-incident"  # web/dashboard-example.json
+DASHBOARD_PATH = "/d/kipsake-sleep-floor/kipsake-sleep-floor"  # local/grafana/dashboards/kipsake-sleep-floor.json
 
 
 def pinned_links(base, loki_uid, start, end):
